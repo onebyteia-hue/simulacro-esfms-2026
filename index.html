@@ -1,280 +1,4 @@
-<!-- 
-
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Simulacro ESFMS 2026</title>
-<style>
-  body {
-    margin: 0;
-    height: 100vh;
-    background: url("img/background.png") no-repeat center center/cover;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  }
-
-  .login-box {
-    background: rgba(255, 255, 255, 0.95);
-    padding: 50px 30px 20px 30px;
-    border-radius: 15px;
-    width: 380px;
-    text-align: center;
-    position: relative;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-  }
-
-  .logo-circle {
-    width: 160px;
-    height: 160px;
-    background: white;
-    border-radius: 50%;
-    position: absolute;
-    top: -90px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-    border: 4px solid #fff;
-  }
-
-  .logo-circle img {
-    width: 90%;
-    object-fit: contain;
-  }
-
-  h1 {
-    font-family: 'Playfair Display', serif;
-    font-size: 28px;
-    color: #2c3e50;
-    margin-top: 30px;
-    margin-bottom: 10px;
-    font-weight: 700;
-  }
-
-  h2 {
-    font-family: 'Playfair Display', serif;
-    font-size: 28px;
-    color: #2c3e50;
-    margin-top: 10px;
-    margin-bottom: 10px;
-    font-weight: 700;
-  }
-
-  input {
-    width: 100%;
-    padding: 12px;
-    margin: 10px 0;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 14px;
-  }
-
-  button {
-    width: 100%;
-    padding: 14px;
-    margin-top: 15px;
-    background-color: #007bff;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 16px;
-    font-weight: bold;
-    transition: background 0.3s;
-  }
-
-  button:hover {
-    background-color: #0056b3;
-  }
-
-  button:disabled {
-    background-color: #6c757d;
-    cursor: not-allowed;
-  }
-
-  .footer-credit {
-    margin-top: 25px;
-    font-size: 16px;
-    color: #95a5a6;
-    font-weight: 500;
-    letter-spacing: 1.5px;
-  }
-
-  .footer-credit span {
-    color: #000000;
-    font-weight: 700;
-    font-size: 18px;
-  }
-
-  .loading {
-    display: none;
-    margin-top: 10px;
-    color: #007bff;
-    font-size: 14px;
-  }
-
-  .error-message {
-    color: #dc3545;
-    font-size: 13px;
-    margin-top: 5px;
-    display: none;
-  }
-</style>
-</head>
-
-<body>
-
-<div class="login-box">
-  <div class="logo-circle">
-    <img src="img/ic_logo.png" alt="Logo Empresa">
-  </div>
-
-  <h1>SIMULACRO DE EXAMEN</h1>
-  <h2>ESFM - 2026</h2>
-  <h2>INGRESO</h2>
-
-  <form id="loginForm">
-    <input type="text" id="nombre" placeholder="Nombre" required>
-    <input type="text" id="apellido" placeholder="Apellido" required>
-    <input type="text" id="ci" placeholder="CI o Documento" required>
-    <input type="email" id="correo" placeholder="Correo electrónico" required>
-    <input type="text" id="codigo" placeholder="Código de acceso" required>
-
-    <div class="error-message" id="errorMessage"></div>
-    <div class="loading" id="loading">Validando acceso...</div>
-
-    <button type="submit" id="submitBtn">INGRESAR AHORA</button>
-  </form>
-
-  <div class="footer-credit">Servicios registrados por: <span>ADANEX</span></div>
-</div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-// TODO: Reemplaza con tu configuración de Firebase
-const firebaseConfig = {
-  apiKey: "AIzaSyDC9DDyJfTuohHH8cKA10TsOuNXAvOt_10",
-  authDomain: "simulacroesfms2026.firebaseapp.com",
-  projectId: "simulacroesfms2026",
-  storageBucket: "simulacroesfms2026.firebasestorage.app",
-  messagingSenderId: "1076674602133",
-  appId: "1:1076674602133:web:e7d8fd327a584213d7e79c",
-  measurementId: "G-6P5J53P8HN"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-const loginForm = document.getElementById("loginForm");
-const submitBtn = document.getElementById("submitBtn");
-const loading = document.getElementById("loading");
-const errorMessage = document.getElementById("errorMessage");
-
-function showError(message) {
-  errorMessage.textContent = message;
-  errorMessage.style.display = "block";
-  setTimeout(() => {
-    errorMessage.style.display = "none";
-  }, 5000);
-}
-
-loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const nombre = document.getElementById("nombre").value.trim();
-  const apellido = document.getElementById("apellido").value.trim();
-  const ci = document.getElementById("ci").value.trim();
-  const correo = document.getElementById("correo").value.trim().toLowerCase();
-  const codigo = document.getElementById("codigo").value.trim();
-
-  // Validación básica
-  if (!nombre || !apellido || !ci || !correo || !codigo) {
-    showError("Por favor, complete todos los campos");
-    return;
-  }
-
-  // Deshabilitar botón y mostrar loading
-  submitBtn.disabled = true;
-  loading.style.display = "block";
-
-  try {
-    // Consultar Firestore usando el CI como ID del documento
-    const userRef = doc(db, "users", ci);
-    const userSnap = await getDoc(userRef);
-
-    if (!userSnap.exists()) {
-      showError("❌ Usuario no registrado. Comuníquese por WhatsApp para obtener acceso.");
-      submitBtn.disabled = false;
-      loading.style.display = "none";
-      return;
-    }
-
-    const userData = userSnap.data();
-
-    // Validar si el usuario está activo (ha pagado)
-    if (!userData.activo) {
-      showError("⏳ Acceso no habilitado. Su pago aún no ha sido verificado. Contacte al administrador.");
-      submitBtn.disabled = false;
-      loading.style.display = "none";
-      return;
-    }
-
-    // Validar correo electrónico
-    if (userData.correo.toLowerCase() !== correo) {
-      showError("❌ Correo electrónico incorrecto. Verifique sus datos.");
-      submitBtn.disabled = false;
-      loading.style.display = "none";
-      return;
-    }
-
-    // Validar código de acceso
-    if (userData.codigo !== codigo) {
-      showError("❌ Código de acceso incorrecto. Revise el código que recibió.");
-      submitBtn.disabled = false;
-      loading.style.display = "none";
-      return;
-    }
-
-    // ✅ VALIDACIÓN EXITOSA - Guardar datos en memoria (no localStorage)
-    const userSession = {
-      ci: ci,
-      nombre: nombre,
-      apellido: apellido,
-      correo: correo,
-      validado: true,
-      timestamp: new Date().toISOString()
-    };
-
-    // Guardar en sessionStorage (se borra al cerrar el navegador)
-    sessionStorage.setItem("userSession", JSON.stringify(userSession));
-
-    // Redirigir a la página del examen
-    window.location.href = "info.html";
-
-  } catch (error) {
-    console.error("Error al validar usuario:", error);
-    showError("⚠️ Error de conexión. Intente nuevamente.");
-    submitBtn.disabled = false;
-    loading.style.display = "none";
-  }
-});
-</script>
-
-</body>
-</html> -->
-
-
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -488,7 +212,6 @@ loginForm.addEventListener("submit", async (e) => {
   <div class="footer-credit">Servicios registrados por: <span>ADANEX</span></div>
 </div>
 
-<!-- Burbuja flotante de WhatsApp -->
 <a href="https://wa.me/59179398606?text=Hola,%20necesito%20solicitar%20acceso%20al%20simulacro%20ESFMS%202026" 
    class="whatsapp-float" 
    target="_blank"
@@ -496,7 +219,7 @@ loginForm.addEventListener("submit", async (e) => {
   <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
   <span>Solicitar Ingreso</span>
 </a>
-<!-- Burbuja flotante de WhatsApp -->
+
 
 
 <script type="module">
@@ -601,6 +324,394 @@ loginForm.addEventListener("submit", async (e) => {
     sessionStorage.setItem("userSession", JSON.stringify(userSession));
 
     // Redirigir a la página del examen
+    window.location.href = "info.html";
+
+  } catch (error) {
+    console.error("Error al validar usuario:", error);
+    showError("⚠️ Error de conexión. Intente nuevamente.");
+    submitBtn.disabled = false;
+    loading.style.display = "none";
+  }
+});
+</script>
+
+</body>
+</html> -->
+
+
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulacro ESFMS 2026</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: url("img/background.png") no-repeat center center/cover;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  .login-box {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 50px 30px 20px 30px;
+    border-radius: 15px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+  }
+
+  .logo-circle {
+    width: 160px;
+    height: 160px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: -110px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    border: 4px solid #fff;
+  }
+
+  .logo-circle img {
+    width: 90%;
+    object-fit: contain;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: #2c3e50;
+    margin-top: 30px;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: #2c3e50;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+  }
+
+  button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 15px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: background 0.3s;
+  }
+
+  button:hover {
+    background-color: #0056b3;
+  }
+
+  button:disabled {
+    background-color: #6c757d;
+    cursor: not-allowed;
+  }
+
+  .footer-credit {
+    margin-top: 25px;
+    font-size: 16px;
+    color: #95a5a6;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+  }
+
+  .footer-credit span {
+    color: #000000;
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  .loading {
+    display: none;
+    margin-top: 10px;
+    color: #007bff;
+    font-size: 14px;
+  }
+
+  .error-message {
+    color: #dc3545;
+    font-size: 13px;
+    margin-top: 5px;
+    display: none;
+  }
+
+  .whatsapp-float {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background-color: #25d366;
+    color: white;
+    border-radius: 50px;
+    padding: 15px 25px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    z-index: 1000;
+    animation: pulse 2s infinite;
+  }
+
+  .whatsapp-float:hover {
+    background-color: #20ba5a;
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+  }
+
+  .whatsapp-float img {
+    width: 35px;
+    height: 35px;
+  }
+
+  @keyframes pulse {
+    0%, 100% {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    50% {
+      box-shadow: 0 4px 20px rgba(37, 211, 102, 0.6);
+    }
+  }
+
+  /* RESPONSIVE MÓVILES */
+  @media (max-width: 768px) {
+    .login-box {
+      padding: 40px 20px 15px 20px;
+      margin-top: 80px;
+    }
+
+    .logo-circle {
+      width: 120px;
+      height: 120px;
+      top: -70px;
+    }
+
+    h1, h2 {
+      font-size: 22px;
+    }
+
+    input {
+      padding: 10px;
+      font-size: 16px; /* Evita zoom en iOS */
+    }
+
+    button {
+      padding: 12px;
+      font-size: 15px;
+    }
+
+    .whatsapp-float {
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      font-size: 14px;
+    }
+    
+    .whatsapp-float img {
+      width: 30px;
+      height: 30px;
+    }
+
+    .footer-credit {
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .login-box {
+      padding: 35px 15px 15px 15px;
+    }
+
+    .logo-circle {
+      width: 100px;
+      height: 100px;
+      top: -60px;
+    }
+
+    h1, h2 {
+      font-size: 20px;
+    }
+
+    .whatsapp-float span {
+      display: none; /* Solo ícono en móviles pequeños */
+    }
+
+    .whatsapp-float {
+      padding: 15px;
+      border-radius: 50%;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+  <div class="logo-circle">
+    <img src="img/ic_logo.png" alt="Logo Empresa">
+  </div>
+
+  <h1>SIMULACRO DE EXAMEN</h1>
+  <h2>ESFM - 2026</h2>
+  <h2>INGRESO</h2>
+
+  <form id="loginForm">
+    <input type="text" id="nombre" placeholder="Nombre" required>
+    <input type="text" id="apellido" placeholder="Apellido" required>
+    <input type="text" id="ci" placeholder="CI o Documento" required>
+    <input type="email" id="correo" placeholder="Correo electrónico" required>
+    <input type="text" id="codigo" placeholder="Código de acceso" required>
+
+    <div class="error-message" id="errorMessage"></div>
+    <div class="loading" id="loading">Validando acceso...</div>
+
+    <button type="submit" id="submitBtn">INGRESAR AHORA</button>
+  </form>
+
+  <div class="footer-credit">Servicios registrados por: <span>ADANEX</span></div>
+  
+  <div class="footer-credit">COMUNICARSE CON: <span>79398606</span></div>
+</div>
+
+<a href="https://wa.me/59179398606?text=Hola,%20necesito%20solicitar%20acceso%20al%20simulacro%20ESFMS%202026" 
+   class="whatsapp-float" 
+   target="_blank"
+   rel="noopener noreferrer">
+  <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp">
+  <span>Solicitar Ingreso</span>
+</a>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDC9DDyJfTuohHH8cKA10TsOuNXAvOt_10",
+  authDomain: "simulacroesfms2026.firebaseapp.com",
+  projectId: "simulacroesfms2026",
+  storageBucket: "simulacroesfms2026.firebasestorage.app",
+  messagingSenderId: "1076674602133",
+  appId: "1:1076674602133:web:e7d8fd327a584213d7e79c",
+  measurementId: "G-6P5J53P8HN"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const loginForm = document.getElementById("loginForm");
+const submitBtn = document.getElementById("submitBtn");
+const loading = document.getElementById("loading");
+const errorMessage = document.getElementById("errorMessage");
+
+function showError(message) {
+  errorMessage.textContent = message;
+  errorMessage.style.display = "block";
+  setTimeout(() => {
+    errorMessage.style.display = "none";
+  }, 5000);
+}
+
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const nombre = document.getElementById("nombre").value.trim();
+  const apellido = document.getElementById("apellido").value.trim();
+  const ci = document.getElementById("ci").value.trim();
+  const correo = document.getElementById("correo").value.trim().toLowerCase();
+  const codigo = document.getElementById("codigo").value.trim();
+
+  if (!nombre || !apellido || !ci || !correo || !codigo) {
+    showError("Por favor, complete todos los campos");
+    return;
+  }
+
+  submitBtn.disabled = true;
+  loading.style.display = "block";
+
+  try {
+    const userRef = doc(db, "users", ci);
+    const userSnap = await getDoc(userRef);
+
+    if (!userSnap.exists()) {
+      showError("❌ Usuario no registrado. Comuníquese por WhatsApp para obtener acceso.");
+      submitBtn.disabled = false;
+      loading.style.display = "none";
+      return;
+    }
+
+    const userData = userSnap.data();
+
+    if (!userData.activo) {
+      showError("⏳ Acceso no habilitado. Su pago aún no ha sido verificado. Contacte al administrador.");
+      submitBtn.disabled = false;
+      loading.style.display = "none";
+      return;
+    }
+
+    if (userData.correo.toLowerCase() !== correo) {
+      showError("❌ Correo electrónico incorrecto. Verifique sus datos.");
+      submitBtn.disabled = false;
+      loading.style.display = "none";
+      return;
+    }
+
+    if (userData.codigo !== codigo) {
+      showError("❌ Código de acceso incorrecto. Revise el código que recibió.");
+      submitBtn.disabled = false;
+      loading.style.display = "none";
+      return;
+    }
+
+    const userSession = {
+      ci: ci,
+      nombre: nombre,
+      apellido: apellido,
+      correo: correo,
+      validado: true,
+      timestamp: new Date().toISOString()
+    };
+
+    sessionStorage.setItem("userSession", JSON.stringify(userSession));
     window.location.href = "info.html";
 
   } catch (error) {
