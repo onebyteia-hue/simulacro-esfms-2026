@@ -351,13 +351,25 @@ window.finalizarExamen = async function () {
   localStorage.setItem("historialSimulacros", JSON.stringify(historial));
 
   // Guardar resultado
+  // localStorage.setItem("resultado", JSON.stringify({
+  //   puntaje,
+  //   correctas: aciertos,
+  //   errores: detalleErrores,
+  //   estado,
+  //   tiempoUsado: TIEMPO_TOTAL - tiempoRestante
+  // }));
+
   localStorage.setItem("resultado", JSON.stringify({
-    puntaje,
-    correctas: aciertos,
-    errores: detalleErrores,
-    estado,
-    tiempoUsado: TIEMPO_TOTAL - tiempoRestante
-  }));
+  puntaje,
+  correctas: aciertos,
+  incorrectas: TOTAL_PREGUNTAS - aciertos,
+  estado,
+  tiempoUsado: TIEMPO_TOTAL - tiempoRestante,
+  preguntas: preguntasSeleccionadas,
+  respuestas: respuestasUsuario
+}));
+
+
 
   // ✅ ACTUALIZAR INTENTOS EN FIRESTORE
   await actualizarIntentosFirestore();

@@ -389,7 +389,7 @@ function comenzarExamen() {
 
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-  import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
   const firebaseConfig = {
     apiKey: "AIzaSyDC9DDyJfTuohHH8cKA10TsOuNXAvOt_10",
@@ -407,6 +407,9 @@ function comenzarExamen() {
   window.db = db;
   window.firestoreDoc = doc;
   window.firestoreGetDoc = getDoc;
+  // ... dentro del bloque module
+window.firestoreSetDoc = setDoc; 
+window.serverTimestamp = serverTimestamp; // Correcto: pasamos la función
   
   window.dispatchEvent(new Event('firebaseReady'));
 </script>
@@ -651,6 +654,7 @@ function comenzarExamen() {
     }
   }
 
+
   @media (max-width: 480px) {
     h1 {
       font-size: 24px;
@@ -673,6 +677,57 @@ function comenzarExamen() {
       font-size: 14px;
     }
   }
+
+  /* Botón Flotante de Registro */
+.admin-float-btn {
+    position: fixed;
+    bottom: 30px;
+    left: 30px;
+    background-color: #e67e22;
+    color: white;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: none; /* Se activa por JS */
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    cursor: pointer;
+    z-index: 1000;
+    font-size: 24px;
+    transition: transform 0.3s;
+}
+.admin-float-btn:hover { transform: scale(1.1); background-color: #d35400; }
+
+/* Modal de Registro */
+.modal-admin {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+}
+.modal-content {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+.modal-content input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+.btn-save { background: #27ae60; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+.btn-close { background: #c0392b; margin-top: 5px; }
 </style>
 </head>
 
@@ -689,7 +744,7 @@ function comenzarExamen() {
   </div>
 
 
-  <h3 id="elija">Elija la dificultad del simulacro:</h3>
+  <h3 id="elija">Elija la dificultad del simulacro</h3>
   
 
 
@@ -717,6 +772,26 @@ function comenzarExamen() {
 
   <div class="footer-credit">By <span>ADANEX</span></div>
 </div>
+
+<div id="adminBtn" class="admin-float-btn" onclick="openAdminModal()">➕</div>
+
+<div id="adminModal" class="modal-admin">
+    <div class="modal-content">
+        <h3>Registrar Nuevo Usuario</h3>
+        <input type="text" id="reg_ci" placeholder="CI (ID del documento)">
+        <input type="text" id="reg_nombre" placeholder="Nombre">
+        <input type="text" id="reg_apellido" placeholder="Apellido">
+        <input type="email" id="reg_correo" placeholder="Correo">
+        <input type="text" id="reg_codigo" placeholder="Código de Acceso">
+        <input type="number" id="reg_limite" placeholder="Límite de Intentos" value="10">
+        
+        <p style="font-size: 12px; color: #666;">* El usuario se creará como ACTIVO por defecto.</p>
+        
+        <button class="btn-save" id="btnGuardarUser">GUARDAR EN FIRESTORE</button>
+        <button class="btn-save btn-close" onclick="closeAdminModal()">CANCELAR</button>
+    </div>
+</div>
+
 
 <script>
 const userSessionData = sessionStorage.getItem("userSession");
@@ -830,6 +905,84 @@ function comenzarExamen() {
   localStorage.setItem("modo", modo);
   window.location.href = "exam.html";
 }
+
+
+// 1. Función para mostrar el botón solo si es el administrador
+function verificarAdmin() {
+    const sesion = JSON.parse(sessionStorage.getItem("userSession"));
+    // Aquí validamos el correo y podrías validar el código si lo guardaste en sesión
+    if (sesion && sesion.correo === "ana@gmail.com" && sesion.codigo === "ESFM-A1") {
+        document.getElementById('adminBtn').style.display = 'flex';
+    }
+}
+
+// 2. Funciones para controlar la visibilidad de la ventana (Modal)
+function openAdminModal() { 
+    document.getElementById('adminModal').style.display = 'flex'; 
+}
+
+function closeAdminModal() { 
+    document.getElementById('adminModal').style.display = 'none'; 
+}
+
+// 3. Función principal para guardar en Firestore
+async function guardarNuevoUsuario() {
+    const btn = document.getElementById('btnGuardarUser');
+    
+    // Obtener valores de los inputs
+    const ci = document.getElementById('reg_ci').value.trim();
+    const nombre = document.getElementById('reg_nombre').value.trim();
+    const apellido = document.getElementById('reg_apellido').value.trim();
+    const correo = document.getElementById('reg_correo').value.trim();
+    const codigo = document.getElementById('reg_codigo').value.trim();
+    const limite = parseInt(document.getElementById('reg_limite').value);
+
+    // Validación simple
+    if (!ci || !nombre || !correo || !codigo) {
+        alert("Por favor completa los campos obligatorios: CI, Nombre, Correo y Código.");
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = "Guardando...";
+
+    try {
+        // Usamos las funciones que exportamos en el Paso 1
+        const userRef = window.firestoreDoc(window.db, "users", ci);
+        
+        await window.firestoreSetDoc(userRef, {
+            activo: true,
+            apellido: apellido,
+            ci: ci,
+            codigo: codigo,
+            correo: correo,
+            fechaRegistro: window.serverTimestamp(), // Esto crea la fecha exacta de Firebase
+            intentosRealizados: 0,
+            limiteIntentos: limite,
+            nombre: nombre,
+            ultimoAcceso: ""
+        });
+
+        alert("¡Usuario " + nombre + " registrado con éxito!");
+        closeAdminModal();
+        // Limpiar campos
+        document.querySelectorAll('.modal-content input').forEach(i => i.value = "");
+    } catch (error) {
+        console.error("Error al registrar:", error);
+        alert("Hubo un error al guardar: " + error.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "GUARDAR EN FIRESTORE";
+    }
+}
+
+// 4. Configurar el evento del botón de guardado al cargar
+document.getElementById('btnGuardarUser').onclick = guardarNuevoUsuario;
+
+// Llamar a la verificación de admin
+verificarAdmin();
+
+
 </script>
 </body>
 </html>

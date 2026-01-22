@@ -513,6 +513,13 @@ loginForm.addEventListener("submit", async (e) => {
     }
   }
 
+  .op-no-respondida {
+  background: #fff3cd;
+  border-color: #f39c12;
+  color: #b9770e;
+  }
+
+
   /* RESPONSIVE MÓVILES */
   @media (max-width: 768px) {
     .login-box {
@@ -607,10 +614,14 @@ loginForm.addEventListener("submit", async (e) => {
 
     <button type="submit" id="submitBtn">INGRESAR AHORA</button>
   </form>
+  
 
   <div class="footer-credit">Servicios registrados por: <span>ADANEX</span></div>
   
   <div class="footer-credit">COMUNICARSE CON: <span>79398606</span></div>
+
+  
+
 </div>
 
 <a href="https://wa.me/59179398606?text=Hola,%20necesito%20solicitar%20acceso%20al%20simulacro%20ESFMS%202026" 
@@ -708,6 +719,7 @@ loginForm.addEventListener("submit", async (e) => {
       apellido: apellido,
       correo: correo,
       validado: true,
+      codigo: codigo,  
       timestamp: new Date().toISOString()
     };
 
