@@ -674,6 +674,96 @@
         font-size: 13px;
       }
     }
+
+
+    /* ===== ESTILOS PARA LA REVISIÓN DE PREGUNTAS ===== */
+.question {
+  background: white;
+  padding: 25px;
+  margin-bottom: 25px;
+  border-radius: 12px;
+  border-left: 4px solid #ddd;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.question-text {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--azul-primario);
+  margin-bottom: 15px;
+  line-height: 1.6;
+}
+
+.options-review {
+  margin-top: 15px;
+}
+
+.options-review .opcion {
+  padding: 12px 15px;
+  border-radius: 8px;
+  margin: 8px 0;
+  border: 2px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.op-correcta {
+  background: #e8f8f0;
+  border-color: #27ae60;
+  color: #1e8449;
+}
+
+.op-incorrecta {
+  background: #fdecea;
+  border-color: #e74c3c;
+  color: #c0392b;
+}
+
+.op-no-respondida {
+  background: #fff3cd;
+  border-color: #f39c12;
+  color: #b9770e;
+}
+
+.icono {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.sustento-text {
+  margin-top: 15px;
+  padding: 12px 15px;
+  background: #f0f7ff;
+  border-left: 4px solid var(--azul-acento);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #2c3e50;
+}
+
+/* RESPONSIVE PARA REVISIÓN */
+@media (max-width: 768px) {
+  .question {
+    padding: 20px 15px;
+  }
+
+  .question-text {
+    font-size: 15px;
+  }
+
+  .options-review .opcion {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .sustento-text {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+}
   </style>
 </head>
 <body>
@@ -687,6 +777,9 @@
 
   <div class="resumen-grid" id="resumenCards"></div>
   <div class="leyenda-colores">
+
+    <h2>📝 Revisión Detallada del Examen</h2>
+    <div id="revisionContainer"></div>
 
 
   <strong>Interpretación de colores:</strong>
@@ -724,6 +817,9 @@
 <button class="restart-btn" onclick="reiniciarSimulacro()">
   <span>🔁</span> Volver a intentar
 </button>
+
+
+<!-- 
 <script>
 const resultado = JSON.parse(localStorage.getItem("resultado"));
 
@@ -830,7 +926,139 @@ function reiniciarSimulacro() {
   window.location.href = "info.html"; // o exam.html si quieres ir directo al examen
 }
 
+</script> -->
+
+
+
+
+<script>
+const resultado = JSON.parse(localStorage.getItem("resultado"));
+
+if (!resultado) {
+  document.body.innerHTML = "<h1 style='text-align:center; margin-top:100px;'>⚠️ No hay resultados guardados</h1>";
+} else {
+  const { puntaje, correctas, incorrectas, preguntas, respuestas } = resultado;
+
+  // ===== BANNER DE APROBADO/REPROBADO =====
+  const banner = document.getElementById("statusBanner");
+  if (puntaje >= 70) {
+    banner.innerText = "🎉 ¡Felicidades! Has aprobado el simulacro";
+    banner.className = "status-banner aprobado";
+  } else {
+    banner.innerText = "📚 Sigue practicando. No alcanzaste el 70%";
+    banner.className = "status-banner reprobado";
+  }
+
+  // ===== TARJETAS DE RESUMEN =====
+  document.getElementById("resumenCards").innerHTML = `
+    <div class="stat-card">
+      <span class="label">Puntaje Final</span>
+      <span class="value">${puntaje}%</span>
+    </div>
+    <div class="stat-card">
+      <span class="label">✅ Correctas</span>
+      <span class="value">${correctas}</span>
+    </div>
+    <div class="stat-card">
+      <span class="label">❌ Incorrectas</span>
+      <span class="value">${incorrectas}</span>
+    </div>
+    <div class="stat-card">
+      <span class="label">Total Preguntas</span>
+      <span class="value">${preguntas.length}</span>
+    </div>
+  `;
+
+  // ===== RENDERIZAR PREGUNTAS EN EL ORDEN EXACTO DEL EXAMEN =====
+  const contenedor = document.getElementById("revisionContainer");
+  contenedor.innerHTML = ""; // Limpiar contenedor
+
+  // Variable para rastrear el área actual
+  let areaActual = "";
+
+  // RECORRER LAS PREGUNTAS EN EL ORDEN EXACTO QUE SE MOSTRARON
+  preguntas.forEach((pregunta, indice) => {
+    // Si cambia el área, agregar un título de sección
+    if (pregunta.area !== areaActual) {
+      areaActual = pregunta.area;
+      const tituloArea = document.createElement("h2");
+      tituloArea.className = "area-title";
+      tituloArea.style.cssText = `
+        font-family: 'Playfair Display', serif;
+        font-size: 24px;
+        color: var(--azul-primario);
+        margin: 40px 0 20px 0;
+        padding-bottom: 10px;
+        border-bottom: 3px solid var(--azul-acento);
+      `;
+      tituloArea.innerHTML = `📚 Área: ${areaActual}`;
+      contenedor.appendChild(tituloArea);
+    }
+
+    const respuestaUsuario = respuestas[indice];
+    const respuestaCorrecta = pregunta.correcta;
+
+    // GENERAR HTML DE LAS OPCIONES
+    let opcionesHTML = pregunta.opciones.map((textoOpcion, idxOpcion) => {
+      let claseCSS = "";
+      let icono = "";
+      let letra = String.fromCharCode(65 + idxOpcion); // A, B, C, D
+
+      // LÓGICA DE COLORACIÓN
+      if (respuestaUsuario === undefined) {
+        // Usuario NO respondió esta pregunta
+        if (idxOpcion === respuestaCorrecta) {
+          claseCSS = "op-no-respondida";
+          icono = "⚠️";
+        }
+      } else {
+        // Usuario SÍ respondió
+        if (idxOpcion === respuestaCorrecta) {
+          claseCSS = "op-correcta";
+          icono = "✔️";
+        }
+        if (idxOpcion === respuestaUsuario && respuestaUsuario !== respuestaCorrecta) {
+          claseCSS = "op-incorrecta";
+          icono = "❌";
+        }
+      }
+
+      return `
+        <div class="opcion ${claseCSS}">
+          <span><strong>${letra}.</strong> ${textoOpcion}</span>
+          <span class="icono">${icono}</span>
+        </div>
+      `;
+    }).join("");
+
+    // CREAR DIV DE LA PREGUNTA COMPLETA
+    const divPregunta = document.createElement("div");
+    divPregunta.className = "question";
+    divPregunta.innerHTML = `
+      <div class="question-text">
+        <strong>${indice + 1}.</strong> ${pregunta.pregunta}
+      </div>
+      <div class="options-review">
+        ${opcionesHTML}
+      </div>
+      ${pregunta.sustento ? `
+        <div class="sustento-text">
+          💡 <strong>Sustento:</strong> ${pregunta.sustento}
+        </div>
+      ` : ''}
+    `;
+
+    contenedor.appendChild(divPregunta);
+  });
+}
+
+function reiniciarSimulacro() {
+  localStorage.removeItem("resultado");
+  window.location.href = "info.html";
+}
 </script>
+
+
 
 
 
